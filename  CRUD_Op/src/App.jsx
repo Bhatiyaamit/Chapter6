@@ -2,11 +2,37 @@ import { useEffect, useState } from "react";
 import NoteForm from "./components/NoteForm";
 import NotesList from "./components/NotesList";
 
+import { auth } from "./firebase";
+import { onAuthStateChanged, signOut } from "firebase/auth";
+import Auth from "./components/Auth";
+
+
+
+
+
 const API_URL = "http://localhost:5500/notes";
 
 function App() {
   const [notes, setNotes] = useState([]);
   const [editingNote, setEditingNote] = useState(null);
+  const [user, setUser] = useState(null);
+
+
+  useEffect(() => {
+  onAuthStateChanged(auth, (currentUser) => {
+    setUser(currentUser);
+  });
+}, []);
+
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+    } catch (error) {
+      console.error("Logout error:", error);
+    }
+  };
+
+ 
 
   // READ
   useEffect(() => {
@@ -45,22 +71,31 @@ function App() {
   };
 
   return (
-    <div>
-      <h2>Notes App</h2>
+  <div>
+    <h2>Notes App</h2>
 
-      <NoteForm
-        addNote={addNote}
-        editingNote={editingNote}
-        updateNote={updateNote}
-      />
+    {!user && <Auth setUser={setUser} />}
 
-      <NotesList
-        notes={notes}
-        onEdit={setEditingNote}
-        onDelete={deleteNote}
-      />
-    </div>
-  );
+    {user && (
+      <>
+        <p>Welcome, {user.email}</p>
+        <button onClick={handleLogout}>Logout</button>
+
+        <NoteForm
+          addNote={addNote}
+          editingNote={editingNote}
+          updateNote={updateNote}
+        />
+
+        <NotesList
+          notes={notes}
+          onEdit={setEditingNote}
+          onDelete={deleteNote}
+        />
+      </>
+    )}
+  </div>
+);
 }
 
 export default App;
